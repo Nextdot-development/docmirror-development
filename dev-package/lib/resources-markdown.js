@@ -25,6 +25,7 @@ const path   = require('path');
 const matter = require('gray-matter');
 const { marked } = require('marked');
 const { stripInternalLinks } = require('./strip-internal-links');
+const { rankRelated } = require('./related');
 
 const RESOURCES_DIR = path.join(__dirname, '..', 'content', 'resources');
 const SITE = 'https://thedocmirror.com';
@@ -204,17 +205,9 @@ function getResourceBySlug(slug) {
   return getAllResources().find(p => p.slug === target) || null;
 }
 
-// Related = same category first, then shared tags, then most recent. Max `limit`.
+// Related = same category first, then shared tags (see lib/related.js). Max `limit`.
 function getRelated(post, limit = 3) {
-  const others = getAllResources().filter(p => p.slug !== post.slug);
-  const scored = others.map(p => {
-    let score = 0;
-    if (p.category === post.category) score += 3;
-    score += p.tags.filter(t => post.tags.includes(t)).length;
-    return { p, score };
-  });
-  scored.sort((a, b) => (b.score - a.score) || (b.p.date.sortKey - a.p.date.sortKey));
-  return scored.slice(0, limit).map(s => s.p);
+  return rankRelated(post, getAllResources(), limit);
 }
 
 // Sitemap <url> entries for every resource (article) + the listing page.

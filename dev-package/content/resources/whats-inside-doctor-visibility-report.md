@@ -21,7 +21,7 @@ faq:
   - question: How is the report different from a marketing agency audit?
     answer: "It is software plus AI, with no retainer and no account manager. Every number traces to your real Google and competitor data, and the fixes are ones you can do yourself in under 2 hours a week."
   - question: What if I want the report updated every week?
-    answer: "That is Monitor, at $49 per month. It re-runs the full pipeline weekly, tracks your score over time, and alerts you when a competitor gains reviews or changes rank. Cancel anytime."
+    answer: "That is Monitor, at $29 per month. It re-runs the full pipeline weekly, tracks your score over time, and alerts you when a competitor gains reviews or changes rank. Cancel anytime."
 ---
 
 A doctor visibility report is a document that scores your entire online presence, explains what is broken, and tells you what to fix and in what order. The Doc Mirror Full Report is a 15-page PDF, generated from your audit data and nine Claude prompts, and emailed within about 60 seconds of payment for $19. This breakdown walks through every section so you know exactly what you receive before you decide it is worth it. The free audit gives you the score. The Full Report gives you the plan behind it.

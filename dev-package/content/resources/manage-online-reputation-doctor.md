@@ -84,7 +84,7 @@ A monthly manual check is enough for a quiet practice in a small market. In a co
 
 Two triggers say it is time to monitor weekly rather than monthly: you compete with several similar practices for the same searches, and you cannot reliably remember to check every surface yourself. At that point the tracking should be automatic, not another task you hope to get to.
 
-The Doc Mirror's Monitor plan, at $49 a month, tracks your Rating and Reviews across surfaces every week and alerts you when a competitor gains reviews or your rating shifts, so a new review reaches you in days rather than at your next manual audit. What that tracking covers is spelled out in [what is inside the visibility report](/resources/whats-inside-doctor-visibility-report).
+The Doc Mirror's Monitor plan, at $29 a month, tracks your Rating and Reviews across surfaces every week and alerts you when a competitor gains reviews or your rating shifts, so a new review reaches you in days rather than at your next manual audit. What that tracking covers is spelled out in [what is inside the visibility report](/resources/whats-inside-doctor-visibility-report).
 
 ## A note on AI: reputation now includes the answer engines
 

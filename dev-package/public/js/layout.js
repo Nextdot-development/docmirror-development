@@ -145,6 +145,12 @@ body.dm-nav-locked{overflow:hidden}\
   </div>\
 </footer>';
 
+  // On the server (lib/layout-ssr.js) this file only supplies the markup above.
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { CSS: CSS, HEADER: HEADER, FOOTER: FOOTER };
+    return;
+  }
+
   // Fill every [data-company="key"] element on the page (footer + homepage +
   // contact + policy pages) from lib/company.js, surfaced via /api/client-config.
   // Single source of truth — nothing hardcodes the entity name. An empty value
@@ -281,9 +287,9 @@ body.dm-nav-locked{overflow:hidden}\
       document.head.appendChild(style);
     }
     var h = document.getElementById('dm-header');
-    if (h) h.innerHTML = HEADER;
+    if (h && !h.firstElementChild) h.innerHTML = HEADER;  // already there when server-rendered
     var f = document.getElementById('dm-footer');
-    if (f) f.innerHTML = FOOTER;
+    if (f && !f.firstElementChild) f.innerHTML = FOOTER;
     applyNavAuth();    // reflect login state in the nav
     setupMobileNav();  // wire the hamburger toggle (only present if #dm-header was mounted)
     loadCompany();     // fill footer + page-level [data-company] spans

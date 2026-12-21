@@ -12,42 +12,30 @@
    To add a static page: add one row to STATIC_PAGES below.
    To add an article:    nothing — drop the .md in content/resources/.
    ────────────────────────────────────────────────────────────────────────── */
-const fs = require('fs');
-const path = require('path');
 const { resourceSitemapEntries } = require('./resources');
 
 const SITE = 'https://thedocmirror.com';
-const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
 // Only canonical, indexable, 200-returning URLs belong here. Deliberately
 // absent: /pages/*.html (301s to clean URLs), /dashboard and the private
 // noindex pages, /api/*, and anchor-only nav targets like /#faq and
 // /about#contact (fragments are not separate URLs and are invalid here).
+//
+// lastmod is written by hand: change it when the page's CONTENT changes, not
+// for styling or scripts. It used to be read from the file's mtime, but Vercel
+// gives every deployed file the same fixed 2018 timestamp, so Google was told
+// nothing here had changed in years. Leave it out if unsure; it is optional.
 const STATIC_PAGES = [
-  { path: '/',                        file: 'index.html',                         changefreq: 'weekly',  priority: '1.0' },
-  { path: '/resources',               file: null,                                 changefreq: 'weekly',  priority: '0.9' },
-  { path: '/pricing',                 file: 'pages/pricing.html',                 changefreq: 'monthly', priority: '0.8' },
-  { path: '/doctor-visibility-score', file: 'pages/doctor-visibility-score.html', changefreq: 'monthly', priority: '0.8' },
-  { path: '/about',                   file: 'pages/about.html',                   changefreq: 'monthly', priority: '0.7' },
-  { path: '/help-center',             file: 'pages/help-center.html',             changefreq: 'monthly', priority: '0.6' },
-  { path: '/privacy',                 file: 'pages/privacy.html',                 changefreq: 'yearly',  priority: '0.3' },
-  { path: '/terms',                   file: 'pages/terms.html',                   changefreq: 'yearly',  priority: '0.3' },
+  { path: '/',                        lastmod: '2026-11-12', changefreq: 'weekly',  priority: '1.0' },
+  { path: '/resources',               lastmod: null,         changefreq: 'weekly',  priority: '0.9' },  // newest article's date
+  { path: '/pricing',                 lastmod: '2026-11-12', changefreq: 'monthly', priority: '0.8' },
+  { path: '/doctor-visibility-score', lastmod: '2026-11-12', changefreq: 'monthly', priority: '0.8' },
+  { path: '/about',                   lastmod: '2026-11-12', changefreq: 'monthly', priority: '0.7' },
+  { path: '/help-center',             lastmod: '2026-11-12', changefreq: 'monthly', priority: '0.6' },
+  { path: '/contact',                 lastmod: '2026-11-12', changefreq: 'yearly',  priority: '0.5' },
+  { path: '/privacy',                 lastmod: '2026-11-12', changefreq: 'yearly',  priority: '0.3' },
+  { path: '/terms',                   lastmod: '2026-11-12', changefreq: 'yearly',  priority: '0.3' },
 ];
-
-// Real last-modified date per page, from the file on disk. Note: a git checkout
-// (including Vercel's build) does not preserve authoring mtimes, so on the
-// deployed host these resolve to the build/deploy date rather than the true
-// edit date. Resource articles use their frontmatter date, which is exact
-// everywhere. Running `npm run sitemap` locally and committing the result
-// captures accurate dates for the static pages too.
-function fileLastmod(relFile) {
-  if (!relFile) return null;
-  try {
-    return fs.statSync(path.join(PUBLIC_DIR, relFile)).mtime.toISOString().slice(0, 10);
-  } catch (_) {
-    return null;
-  }
-}
 
 function urlBlock(e) {
   return '  <url>\n' +
@@ -66,9 +54,7 @@ function buildSitemapEntries() {
   const staticEntries = STATIC_PAGES.map(p => ({
     loc: SITE + p.path,
     // /resources is a generated listing: it is as fresh as its newest article.
-    lastmod: p.path === '/resources'
-      ? (articles[0] || {}).lastmod || fileLastmod('index.html')
-      : fileLastmod(p.file),
+    lastmod: p.path === '/resources' ? (articles[0] || {}).lastmod : p.lastmod,
     changefreq: p.changefreq,
     priority: p.priority,
   }));

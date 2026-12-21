@@ -22,7 +22,10 @@ const {
   getResourceBySlug,
   getRelated,
   getRedirect,
+  cmsStatus,
 } = require('../lib/resources');
+const { aliasFor, normaliseArticleHtml } = require('../lib/internal-links');
+const { withLayout } = require('../lib/layout-ssr');
 
 // ── shared head + shell ────────────────────────────────────────────────────
 
@@ -152,7 +155,7 @@ function absUrl(src) {
 // (which never passes it) renders byte-for-byte what it always has.
 function renderShell({ title, description, canonical, ogType, ogImage, twitterImage, jsonLd, body, preload = '' }) {
   const twImage = twitterImage || ogImage;
-  return `<!DOCTYPE html>
+  return withLayout(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -215,7 +218,7 @@ window.dmImgFallback=function(img){
 <script src="/js/layout.js" defer></script>
 <script src="/js/branding.js" defer></script>
 </body>
-</html>`;
+</html>`);
 }
 
 // ── card + placeholder helpers ─────────────────────────────────────────────
@@ -310,7 +313,7 @@ function featuredCard(post) {
 const CTA_BLOCK = `<div class="cta-block">
   <div class="cta-block-left">
     <h2>Run a free visibility audit</h2>
-    <p>See your Doctor Visibility Score across Google, ChatGPT, Gemini, and Claude.</p>
+    <p>See your <a href="/doctor-visibility-score" style="color:inherit">Doctor Visibility Score</a> across Google, ChatGPT, Gemini, and Claude.</p>
     <p class="cta-trust">Free &middot; No signup &middot; 60 seconds &middot; Private</p>
   </div>
   <a class="cta-btn" href="/#tool">Run free check &rarr;</a>
@@ -370,6 +373,12 @@ ${CTA_BLOCK}`;
     jsonLd,
     body,
   });
+}
+
+// True when published CMS posts are in memory, i.e. "no such article" can be
+// trusted. During a Supabase outage it is false and links are left alone.
+function cmsLoaded() {
+  return typeof cmsStatus === 'function' && !!cmsStatus().loadedAt;
 }
 
 // ── article page ───────────────────────────────────────────────────────────
@@ -466,6 +475,12 @@ document.querySelectorAll('.faq-item h3').forEach(function(h){
       }</div>`
     : '';
 
+  // Final URLs only, one <h1> per page (see lib/internal-links.js).
+  const live = new Map(getAllResources().map((p) => [p.slug, p]));
+  const findPost = (slug) => live.get(slug) ||
+    (typeof getRedirect === 'function' && live.get(getRedirect(slug))) || null;
+  const bodyHtml = normaliseArticleHtml(post.html, findPost, { unlinkDead: cmsLoaded() });
+
   const related = getRelated(post, 3);
   const relatedBlock = related.length
     ? `<section class="res-related" aria-label="Related guides">
@@ -483,7 +498,7 @@ document.querySelectorAll('.faq-item h3').forEach(function(h){
 <h1>${escapeHtml(post.title)}</h1>
 <div class="res-meta">${metaBits(post)}<span class="res-card-dot">·</span><span>By ${escapeHtml(post.author)}</span></div>
 ${hero}
-<article class="res-content">${post.html}</article>${tagsBlock}
+<article class="res-content">${bodyHtml}</article>${tagsBlock}
 ${CTA_BLOCK}
 ${faqBlock}
 ${relatedBlock}
@@ -583,6 +598,8 @@ function articleHandler(req, res) {
   // including when the table has not been migrated yet.
   const to = getRedirect(req.params.slug);
   if (to) return res.redirect(301, `/resources/${to}`);
+  const alias = aliasFor(req.params.slug);
+  if (alias) return res.redirect(301, alias);
   return sendNotFound(req, res);
 }
 
@@ -600,8 +617,11 @@ function articleHandler(req, res) {
  */
 function blogRedirectHandler(req, res) {
   const post = getResourceBySlug(req.params.slug);
-  if (!post) return sendNotFound(req, res);
-  return res.redirect(301, post.url);
+  if (post) return res.redirect(301, post.url);
+  // Straight to the final address, not via /resources/<old slug>.
+  const alias = aliasFor(req.params.slug);
+  if (alias) return res.redirect(301, alias);
+  return sendNotFound(req, res);
 }
 
 module.exports = {

@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('path');
+const fs = require('fs');
 require('./lib/env');
 
 const { verifyAuditCacheTable } = require('./lib/supabase-client');
@@ -65,6 +66,7 @@ const reconcileHandler            = require('./routes/reconcile');
 // ── Resources: Markdown-driven blog engine ──────────────────────────────────
 const resourcesRoute              = require('./routes/resources');
 const { buildSitemapXml }         = require('./lib/sitemap');
+const { withLayout }              = require('./lib/layout-ssr');
 const { warmResources }           = require('./lib/resources');
 
 // ── Admin CMS ───────────────────────────────────────────────────────────────
@@ -118,6 +120,10 @@ app.use(express.json({ limit: '2mb' }));
 // crawlable (avoids duplicate-content / non-canonical warnings). Registered
 // before express.static so the .html → clean redirect runs before the static
 // file would be served. Page content/layout is unchanged — this is routing only.
+//
+// On Vercel the CDN serves files in public/ before this function runs, so the
+// same /pages/*.html (and /index.html) redirects are ALSO in vercel.json. Add a
+// page to both. withLayout puts the shared nav/footer into the response.
 const CLEAN_PAGES = {
   '/doctor-visibility-score':       'doctor-visibility-score.html',
   '/privacy':                       'privacy.html',
@@ -127,7 +133,7 @@ const CLEAN_PAGES = {
   '/help-center':                   'help-center.html',
 };
 for (const [cleanPath, file] of Object.entries(CLEAN_PAGES)) {
-  app.get(cleanPath,          (_req, res) => res.sendFile(path.join(__dirname, 'public', 'pages', file)));
+  app.get(cleanPath,          (_req, res) => res.send(withLayout(fs.readFileSync(path.join(__dirname, 'public', 'pages', file), 'utf8'))));
   app.get('/pages/' + file,   (_req, res) => res.redirect(301, cleanPath));
 }
 
@@ -137,7 +143,7 @@ for (const [cleanPath, file] of Object.entries(CLEAN_PAGES)) {
 // source for these prices has no fallback, so any failure of that one fetch
 // left every price frozen at its "—" placeholder.
 app.get('/pricing', (req, res) => {
-  res.send(pricingSsr.renderPricingPage(path.join(__dirname, 'public', 'pages', 'pricing.html'), req));
+  res.send(withLayout(pricingSsr.renderPricingPage(path.join(__dirname, 'public', 'pages', 'pricing.html'), req)));
 });
 app.get('/pages/pricing.html', (_req, res) => res.redirect(301, '/pricing'));
 
@@ -231,8 +237,9 @@ app.get('/admin/blogs/:id/edit', (_req, res) => {
 // Homepage + agency signup also inline server-resolved prices — see
 // lib/pricing-ssr.js and the /pricing route above for why.
 app.get('/', (req, res) => {
-  res.send(pricingSsr.renderPricingPage(path.join(__dirname, 'public', 'index.html'), req));
+  res.send(withLayout(pricingSsr.renderPricingPage(path.join(__dirname, 'public', 'index.html'), req)));
 });
+app.get('/index.html', (_req, res) => res.redirect(301, '/'));
 app.get('/pages/agency-signup.html', (req, res) => {
   res.send(pricingSsr.renderPricingPage(path.join(__dirname, 'public', 'pages', 'agency-signup.html'), req));
 });

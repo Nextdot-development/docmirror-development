@@ -32,6 +32,7 @@
 
 const markdown = require('./resources-markdown');
 const db       = require('./resources-db');
+const { rankRelated } = require('./related');
 
 // ── warm-up ────────────────────────────────────────────────────────────────
 // Loads whatever the active sources need before a request is served.
@@ -113,9 +114,8 @@ function getResourceBySlug(slug) {
  * draft, an archived post, a not-yet-due scheduled post or a deleted article
  * simply drops out. A page never breaks because a related article went away.
  *
- * With no manual list — which is every Markdown article — the original
- * scoring runs unchanged: same category first (+3), then shared tags, then
- * recency. It now scores across the merged collection, so a Markdown article
+ * With no manual list — which is every Markdown article — lib/related.js
+ * ranks by category, then shared tags. It scores across the merged collection, so a Markdown article
  * can surface a CMS post and vice versa, which is the point of a hybrid
  * section. With no public CMS posts the result is identical to before.
  */
@@ -134,15 +134,7 @@ function getRelated(post, limit = 3) {
     // list rather than rendering an empty Related block.
   }
 
-  const others = all.filter((p) => p.slug !== post.slug);
-  const scored = others.map((p) => {
-    let score = 0;
-    if (p.category === post.category) score += 3;
-    score += p.tags.filter((t) => post.tags.includes(t)).length;
-    return { p, score };
-  });
-  scored.sort((a, b) => (b.score - a.score) || (b.p.date.sortKey - a.p.date.sortKey));
-  return scored.slice(0, limit).map((s) => s.p);
+  return rankRelated(post, all, limit);
 }
 
 /**

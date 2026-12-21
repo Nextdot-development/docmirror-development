@@ -7,6 +7,22 @@
   },
   "redirects": [
     {
+      "source": "/(blog|resources)/merge-duplicate-google-listings-clinic",
+      "destination": "https://thedocmirror.com/resources/merge-duplicate-google-listings",
+      "statusCode": 301
+    },
+    {
+      "source": "/(blog|resources)/storefront-vs-service-area-medical-practice",
+      "destination": "https://thedocmirror.com/resources/storefront-vs-service-area",
+      "statusCode": 301
+    },
+    {
+      "source": "/blog/:slug",
+      "has": [{ "type": "host", "value": "www.thedocmirror.com" }],
+      "destination": "https://thedocmirror.com/resources/:slug",
+      "statusCode": 301
+    },
+    {
       "source": "/",
       "has": [{ "type": "host", "value": "www.thedocmirror.com" }],
       "destination": "https://thedocmirror.com/",
@@ -16,6 +32,12 @@
       "source": "/:path((?!api/).*)",
       "has": [{ "type": "host", "value": "www.thedocmirror.com" }],
       "destination": "https://thedocmirror.com/:path",
+      "statusCode": 301
+    },
+    { "source": "/index.html", "destination": "/", "statusCode": 301 },
+    {
+      "source": "/pages/:page(about|contact|doctor-visibility-score|help-center|pricing|privacy|terms).html",
+      "destination": "/:page",
       "statusCode": 301
     }
   ],
